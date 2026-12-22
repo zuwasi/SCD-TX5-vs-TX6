@@ -1,0 +1,30 @@
+# Render outputs (QA artifacts, regenerable)
+render-*/
+
+# Vendor and private material, not licensed for redistribution
+PX5-RTOSX/
+
+# ThreadX source trees: tx57 is proprietary-era with no open license;
+# tx652 is a clean local clone of eclipse-threadx/threadx at tag
+# v6.5.2.202603b_rel (see README), not vendored into this repository.
+sources/
+
+# PowerPoint lock files
+~$*
+
+# Build artifacts
+demos/build/
+*.o
+*.obj
+*.elf
+*.bin
+*.map
+*.exe
+*.pdb
+*.ilk
+
+# Tool caches and local config
+.cpptest/
+.amp/
+.DS_Store
+Thumbs.db

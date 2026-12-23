@@ -3,7 +3,7 @@
 **Audience:** SCD embedded engineering team  
 **Deck:** `C:\Projects\SCD-TX\SCD-TX5-vs-TX6.pptx` (run this after Slide 9, *What's Next*)  
 **Working folder:** `C:\Projects\SCD-TX\demos`  
-**Total live time:** ~25 minutes (~18 minutes without full-kernel Parasoft discussion)
+**Total live time:** ~29 minutes (~22 minutes without full-kernel Parasoft discussion)
 
 ---
 
@@ -21,10 +21,18 @@ Run these checks on the presentation laptop before walking into the room:
    .\run_benchmark.ps1
    ```
    Confirm all 4 demos print `PASSED` and the benchmark table prints `73.5x fewer instructions` with checksum `466868`.
-3. **Open 3 tabs/windows side by side** (big font, 16-18 pt for projection):
+3. **Pre-open Parasoft C/C++test Eclipse IDE** (with `tx652-demo` and Felt Fixinator ready):
+   ```powershell
+   .\open_eclipse_demo.ps1
+   ```
+   - Launches `C:\parasoft-standalone-2026_2\cpptest\cpptest.exe -data C:\Projects\SCD-TX\eclipse-workspace` (always use `cpptest.exe`, not `ide\eclipse\eclipse.exe`, so the **Parasoft** menu and C/C++test perspective load).
+   - If you practiced Felt Fixinator earlier, run `C:\Projects\SCD-TX\eclipse-workspace\tx652-demo\reset_demo_app.bat` to restore the original 54-finding `src\demo_app.c`.
+   - Start your local LLM server (`http://127.0.0.1:8080`) if demonstrating live AI remediation in Felt Fixinator.
+4. **Open 4 tabs/windows side by side** (big font, 16-18 pt for projection):
    - **Window 1:** PowerShell terminal in `C:\Projects\SCD-TX\demos`
    - **Window 2:** VS Code / editor with `common\demo_app.c`, `common\bench_app.c`, and `diffs\tx57_vs_tx652_report.md` open
    - **Window 3:** Browser ready for Parasoft HTML reports (`reports\parasoft_tx57_key\report.html` and `reports\parasoft_tx652_key\report.html`)
+   - **Window 4:** Parasoft C/C++test Eclipse IDE open on `C:\Projects\SCD-TX\eclipse-workspace` (`tx652-demo`)
 
 ---
 
@@ -226,13 +234,46 @@ Run these checks on the presentation laptop before walking into the room:
 
 ---
 
-## Act 7 - Closing Summary & Q&A Handoff (2 min)
+## Act 7 - Live IDE Workflow: Eclipse + Parasoft C/C++test + Felt Fixinator (4 min)
+
+**Goal:** Show how an SCD developer works day to day inside **Parasoft C/C++test 2026.2 Eclipse** on Eclipse ThreadX 6.5.2: cross-compile for RISC-V, execute on QEMU inside the Eclipse Console, run MISRA C:2025 analysis directly from the IDE, and remediate violations with the **Felt Fixinator** plugin without breaking RTOS behavior.
+
+### What to do
+
+1. Launch Parasoft C/C++test Eclipse on the dedicated 6.5.2 workspace (if not already open):
+   ```powershell
+   .\open_eclipse_demo.ps1
+   ```
+   - Workspace: `C:\Projects\SCD-TX\eclipse-workspace` | Project: `tx652-demo` (standalone copy of `demo_app.c` and `platform_tx652.c` linked against `C:\Projects\SCD-TX\sources\tx652`, so AI edits never modify the master 5.7-vs-6.5.2 demo).
+2. **Build inside Eclipse:** Select `tx652-demo` -> press `Ctrl+B` (or **Project -> Clean...** then **Build Project**).
+   - Point out the Console: CDT runs `mingw32-make.exe` -> CMake + Ninja -> `riscv64-unknown-elf-gcc` (~2 s full rebuild, <0.3 s incremental, `22,128` text bytes, `0 errors`).
+3. **Run on QEMU inside Eclipse:** Click **Run -> External Tools -> Build and Run TX 6.5.2 on QEMU RISC-V**.
+   - Point out `RESULT: ALL 7 CHECKS PASSED` directly inside the Eclipse Console.
+4. **Run Parasoft MISRA C:2025 inside Eclipse:** Right-click **`tx652-demo/src`** (or **`src/demo_app.c`** alone for a focused 54-finding demo) -> **Parasoft -> Test Using -> Builtin -> MISRA C 2025**.
+   - Uses compiler `alteragcc_15-riscv32` and `tx652-demo.bdf` (**81** findings on `src`: **54** in `demo_app.c`, **27** in `platform_tx652.c`, `0` failed runs).
+   - Report writes automatically to `C:\Projects\SCD-TX\eclipse-workspace\tx652-demo\reports\report.xml`.
+5. **Remediate with Felt Fixinator:** Open the **Felt Fixinator** view in Eclipse.
+   - Felt Fixinator auto-detects `tx652-demo\reports\report.xml` (`MISRA C 2025`, `riscv32`, `CMake+Ninja` build verification via `cmake --build build`).
+   - Pick 1-2 clean violations in `src/demo_app.c` (e.g., `MISRAC2025-RULE_17_7-a` unused return values or `MISRAC2025-RULE_8_13-a` `const` parameter), apply the fix, let Felt Fixinator verify the build, then re-run **Build and Run TX 6.5.2 on QEMU RISC-V** (`7/7 PASSED`) and re-scan `src/demo_app.c` to show the violation count drop.
+   - *(After class or between runs, double-click `tx652-demo\reset_demo_app.bat` to restore the original `src\demo_app.c`.)*
+
+### What to say
+
+> "CLI scripts are great for CI, but your engineers spend their day inside an IDE. Here is the exact same Eclipse ThreadX 6.5.2 RV32 project open inside **Parasoft C/C++test 2026.2 Eclipse**.
+>
+> Watch the full inner loop in under a minute: `Ctrl+B` cross-compiles the entire ThreadX 6.5.2 kernel and app for RISC-V in two seconds; one click in External Tools boots the ELF on QEMU RISC-V right in the Eclipse Console (`7/7 PASSED`); right-clicking `src/demo_app.c` runs **MISRA C 2025** with the exact RISC-V compiler profile (`54` findings, zero parse errors).
+>
+> Now watch **Felt Fixinator**: it picks up that Parasoft XML report automatically, proposes compliant fixes for the selected MISRA rules, rebuilds the RISC-V ELF through CMake+Ninja to prove it compiles cleanly, and then we re-run QEMU (`7/7 PASSED`) and re-scan to watch the violation count drop. That closes the loop from **migration -> static compliance -> verified remediation**."
+
+---
+
+## Act 8 - Closing Summary & Q&A Handoff (2 min)
 
 ### What to say
 
 > "To wrap up the live demos in one sentence:
 > - **What stays the same:** Your `tx_` application code (`91/91` APIs, `0` `#ifdef`s, identical tick behavior on QEMU RISC-V, zero `demo_app.c` MISRA regressions).
-> - **What you gain immediately:** MIT open-source licensing, CMake + QEMU CI, 100 hardened kernel files (+524 to +1,052 B true kernel code), 64-bit RV64 + hardware FPU (**73.5x fewer instructions** on `double` DSP), bare-metal POSIX and FreeRTOS layers, `wfi` idle power saving, SMP, Modules, and full-kernel `void*` cast elimination (`74 -> 0`) verified with Parasoft C/C++test.
+> - **What you gain immediately:** MIT open-source licensing, CMake + QEMU CI, 100 hardened kernel files (+524 to +1,052 B true kernel code), 64-bit RV64 + hardware FPU (**73.5x fewer instructions** on `double` DSP), bare-metal POSIX and FreeRTOS layers, `wfi` idle power saving, SMP, Modules, full-kernel `void*` cast elimination (`74 -> 0`) verified with Parasoft C/C++test, and an Eclipse IDE + Felt Fixinator remediation workflow.
 > - **Recommended first step for SCD:** Take one representative ThreadX 5 module, compile it unchanged against 6.5.2 with GCC + CMake, run it under QEMU (`-icount shift=0`) + Parasoft MISRA C 2025, and measure the exact delta before scheduling board bring-up."
 
 ---
@@ -246,3 +287,5 @@ Run these checks on the presentation laptop before walking into the room:
 | Need a guaranteed fresh build during Q&A | Run `.\build_and_run.ps1 -Clean` (~15 s for all 4 demos) and `.\run_benchmark.ps1` (~3 s). |
 | Want full 184/185-file kernel MISRA C:2025 scan | Run `.\run_parasoft.ps1 -Scope kernel -OpenReports` (~3 min). |
 | Want MISRA C:2023 instead of MISRA C:2025 | Pass `-Config "builtin://MISRA C 2023 (MISRA C 2012)"` to `.\run_parasoft.ps1`. |
+| **Parasoft** menu missing in Eclipse | Always launch via `.\open_eclipse_demo.ps1` (`cpptest.exe`), not `ide\eclipse\eclipse.exe`; or switch to **Window -> Perspective -> Open Perspective -> Other -> C/C++test**. |
+| Reset `demo_app.c` after Felt Fixinator edits | Run `C:\Projects\SCD-TX\eclipse-workspace\tx652-demo\reset_demo_app.bat`. |

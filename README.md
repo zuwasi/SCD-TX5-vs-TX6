@@ -43,3 +43,9 @@ One directory tree is deliberately not published here:
 
 `sources/tx652/` is not vendored because it is a pristine clone of the upstream
 repository; see the tag above.
+
+## CI
+
+A GitHub Actions workflow (`.github/workflows/check-excluded.yml`) fails any push or
+pull request that tracks a file matching the exclusion list above. Run
+`scripts/check-excluded.sh` locally for the same check.

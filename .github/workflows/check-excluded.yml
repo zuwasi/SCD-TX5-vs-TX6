@@ -1,0 +1,14 @@
+name: Check excluded files
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check-excluded:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify no excluded files are tracked
+        run: bash scripts/check-excluded.sh
